@@ -256,6 +256,30 @@ class SFClient:
         self._raise_for_status(resp, url)
         return resp.text
 
+    def get_count(
+        self,
+        entity_set: str,
+        *,
+        filter_expr: str | None = None,
+        params: dict[str, str] | None = None,
+    ) -> int:
+        """Return the integer count from ``<entity_set>/$count``."""
+        url = self._url(f"{entity_set}/$count")
+        query: dict[str, str] = dict(params) if params else {}
+        if filter_expr:
+            query["$filter"] = filter_expr
+        resp = self._request_with_retry("GET", url, params=query or None)
+        self._raise_for_status(resp, url)
+        raw = (resp.text or "").strip().lstrip("\ufeff")
+        try:
+            return int(raw)
+        except ValueError as exc:
+            raise SFClientError(
+                f"Non-integer $count response from {url}: {raw[:120]!r}",
+                body=raw[:500],
+                url=url,
+            ) from exc
+
     def get(
         self,
         entity_set: str,

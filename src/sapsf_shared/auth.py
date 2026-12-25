@@ -19,7 +19,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -267,6 +267,10 @@ class AuthConfig:
             if stored:
                 self.client_secret = stored
 
+    def with_timeout(self, timeout_sec: int) -> AuthConfig:
+        """Return a copy of this AuthConfig with ``timeout_sec`` updated."""
+        return replace(self, timeout_sec=max(1, int(timeout_sec)))
+
     def _alias(self) -> str:
         """Derive a short alias from base_url for keyring keys."""
         parsed = urllib.parse.urlparse(self.base_url)
@@ -398,6 +402,11 @@ def build_requests_auth(config: AuthConfig) -> tuple[Any, Any]:
         return None, CertificateAuth.build(config)
     else:
         raise AuthError(f"Unsupported auth_type: {config.auth_type}")
+
+
+def with_timeout(auth: AuthConfig, timeout_sec: int) -> AuthConfig:
+    """Return a copy of *auth* with ``timeout_sec`` updated (at least 1 second)."""
+    return replace(auth, timeout_sec=max(1, int(timeout_sec)))
 
 
 def build_auth_headers(config: AuthConfig) -> dict[str, str]:
