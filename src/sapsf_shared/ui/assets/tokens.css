@@ -676,6 +676,17 @@ dialog.sapsf-dialog::backdrop {
   background: var(--sf-surface);
 }
 
+/* Ensure native HTML hidden attribute always wins over component display rules */
+.sapsf-studio-body [hidden],
+.sapsf-bar [hidden],
+dialog.sapsf-dialog [hidden] {
+  display: none !important;
+}
+
+.sapsf-hero-actions {
+  margin-block-start: 10px;
+}
+
 /* ── Studio Hub Layout ──────────────────────────────────────────────────── */
 
 .sapsf-hero {

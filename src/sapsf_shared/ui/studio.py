@@ -231,7 +231,7 @@ def _render_studio_html(
         '<div class="sapsf-card">'
         f"<div><strong>Active engagement:</strong> <span data-sapsf-ctx-label>{_esc(ctx_label)}</span></div>"
         f'<div class="rm-muted">{running_count}/12 running &middot; {tenant_note} &middot; theme: {_esc(theme)}</div>'
-        '<div class="rm-actions"><a class="sapsf-btn sapsf-btn-primary sapsf-btn-sm" href="/packs">Engagement Pack Studio</a></div>'
+        '<div class="rm-actions sapsf-hero-actions"><a class="sapsf-btn sapsf-btn-primary sapsf-btn-sm" href="/packs">Engagement Pack Studio</a></div>'
         "</div></section>\n"
         '<div class="sapsf-studio-controls">'
         f'<div class="sapsf-phase-tabs" role="group" aria-label="Filter by delivery phase">{"".join(phase_buttons)}</div>'

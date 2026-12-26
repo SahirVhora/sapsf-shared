@@ -53,6 +53,21 @@ def main(argv: list[str] | None = None) -> int:
     pack_build.add_argument("--out", type=Path, required=True, help="Output .zip, .html, or .xlsx")
     pack_build.add_argument("--subtitle", default="", help="Optional dossier subtitle")
 
+    doctor = subparsers.add_parser("doctor", help="Check Studio prerequisites and tool health")
+    doctor.add_argument("--json", action="store_true", help="Emit JSON output")
+    doctor.add_argument("--sapsf-root", type=Path, default=None, help="Override sapsf/ root path")
+    doctor.add_argument("--check-ports", action="store_true", help="Probe loopback ports")
+
+    demo = subparsers.add_parser(
+        "demo", help="Generate a synthetic 4-artifact Client Engagement Pack"
+    )
+    demo.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("sapsf-demo-pack"),
+        help="Output directory (default: ./sapsf-demo-pack)",
+    )
+
     args = parser.parse_args(argv)
 
     try:
@@ -60,6 +75,10 @@ def main(argv: list[str] | None = None) -> int:
             return _studio_main(args)
         if args.command == "pack":
             return _pack_main(args)
+        if args.command == "doctor":
+            return _doctor_main(args)
+        if args.command == "demo":
+            return _demo_main(args)
         store = SnapshotStore(args.root)
         if args.command == "snapshot":
             return _snapshot_main(args, store)
@@ -67,6 +86,44 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 1
+
+
+def _doctor_main(args: argparse.Namespace) -> int:
+    from sapsf_shared.doctor import format_doctor_text, run_doctor
+
+    report = run_doctor(sapsf_root=args.sapsf_root, check_ports=args.check_ports)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(format_doctor_text(report))
+    return 0 if report["ok"] else 1
+
+
+def _demo_main(args: argparse.Namespace) -> int:
+    from sapsf_shared.reporting import build_engagement_pack, sample_assurance_document
+
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    doc = sample_assurance_document()
+    pack = build_engagement_pack(doc, subtitle="Synthetic Wave 2 Demo Pack")
+
+    zip_path = out_dir / "demo_engagement_pack.zip"
+    html_path = out_dir / "executive-dossier.html"
+    xlsx_path = out_dir / "action-workbook.xlsx"
+    json_path = out_dir / "assurance.sapsf-v1.json"
+    manifest_path = out_dir / "manifest.json"
+
+    zip_path.write_bytes(pack.zip_bytes)
+    html_path.write_text(pack.dossier_html, encoding="utf-8")
+    xlsx_path.write_bytes(pack.workbook_xlsx)
+    json_path.write_text(pack.assurance_json, encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(pack.manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+    for path in (zip_path, html_path, xlsx_path, json_path, manifest_path):
+        print(str(path))
+    return 0
 
 
 def _pack_main(args: argparse.Namespace) -> int:
