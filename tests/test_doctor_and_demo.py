@@ -10,6 +10,7 @@ import pytest
 
 from sapsf_shared.cli import main as cli_main
 from sapsf_shared.doctor import format_doctor_text, run_doctor
+from sapsf_shared.ui.registry import STUDIO_TOOLS
 
 
 def test_run_doctor_against_synthetic_workspace(tmp_path: Path) -> None:
@@ -23,8 +24,34 @@ def test_run_doctor_against_synthetic_workspace(tmp_path: Path) -> None:
     assert "sf-scope-prep" in text
 
 
+def test_cli_doctor_json_on_synthetic_healthy_workspace(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    shared_src = tmp_path / "_shared" / "src"
+    shared_src.mkdir(parents=True)
+    for tool in STUDIO_TOOLS:
+        tool_dir = tmp_path / tool.repo_dir
+        py_bin = tool_dir / ".venv" / "bin" / "python"
+        py_bin.parent.mkdir(parents=True)
+        py_bin.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        py_bin.chmod(0o755)
+        site_pkgs = tool_dir / ".venv" / "lib" / "python3.11" / "site-packages"
+        site_pkgs.mkdir(parents=True)
+        (site_pkgs / "_editable_impl_sapsf_shared.pth").write_text(
+            str(shared_src) + "\n", encoding="utf-8"
+        )
+    rc = cli_main(["doctor", "--json", "--sapsf-root", str(tmp_path)])
+    out = capsys.readouterr().out
+    data = json.loads(out)
+    assert rc == 0, out
+    assert data["ok"] is True, out
+    assert len(data["tools"]) == 12
+
+
 def test_cli_doctor_json_on_real_workspace(capsys: pytest.CaptureFixture[str]) -> None:
     sapsf_root = Path(__file__).resolve().parents[2]
+    if not (sapsf_root / "sf-scope-prep").is_dir():
+        pytest.skip("Standalone checkout without sibling Studio repos")
     rc = cli_main(["doctor", "--json", "--sapsf-root", str(sapsf_root)])
     out = capsys.readouterr().out
     data = json.loads(out)
