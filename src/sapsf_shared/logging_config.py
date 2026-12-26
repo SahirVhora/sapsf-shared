@@ -14,8 +14,12 @@ import re
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import Any
 
-from rich.logging import RichHandler
+try:
+    from rich.logging import RichHandler as _RichHandler
+except ImportError:  # pragma: no cover - optional dependency fallback
+    _RichHandler: Any = None
 
 # Patterns that look like credentials -- stripped before logging
 _CREDENTIAL_PATTERNS: list[tuple[re.Pattern[str], str]] = [
@@ -103,16 +107,16 @@ def setup_logging(
     handlers: list[logging.Handler] = []
 
     # Console handler
-    if rich_console:
+    if rich_console and _RichHandler is not None:
         try:
-            console_handler = RichHandler(
+            console_handler = _RichHandler(
                 show_time=True,
                 show_path=False,
                 rich_tracebacks=True,
             )
             console_handler.setFormatter(logging.Formatter(fmt))
         except Exception:
-            # Fallback if Rich is not installed
+            # Fallback if Rich handler fails to initialize
             console_handler = logging.StreamHandler(sys.stdout)
             console_handler.setFormatter(ColoredFormatter(fmt))
     else:

@@ -3,6 +3,27 @@
 All notable changes to `sapsf-shared` are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- `sapsf_shared.ui`: zero-CDN offline design system (`tokens.css`, `theme-init.js`,
+  `chrome.js`), persistent chmod-600 `studio_context.json` (client, engagement,
+  active tenant alias, light/dark/system theme), native `<dialog>` **Cmd+K**
+  command palette and engagement context modal, and unified `sf studio` hub.
+- `sapsf_shared.reporting`: universal 4-artifact Client Engagement Pack engine
+  (`sapsf-engagement-pack/v1`): offline Executive HTML / Print-to-PDF Dossier,
+  styled 4-tab Excel Action Workbook (with pure-Python stdlib OOXML fallback),
+  Control-Tower-validated `sapsf-assurance/v1` JSON, and SHA-256 `manifest.json`.
+- Engagement Pack Studio UI at `/packs` (1-click demo preview/downloads and
+  CSRF-protected JSON upload builder).
+- New CLI commands: `sf studio`, `sf pack build`, `sf doctor`, and `sf demo`.
+
+### Security
+- Excel formula-injection neutralization and email/credential redaction across
+  all generated assurance documents and workbooks.
+- Strict CSP (`script-src 'self'`, `style-src 'self'`, `frame-ancestors 'none'`)
+  and `X-Frame-Options: DENY` preserved on Studio Hub and all 12 flagship apps.
+
 ## [0.2.0] - 2026-08-23
 
 ### Added

@@ -1,0 +1,1233 @@
+/* SAP SF Studio — Shared Offline Design System (zero external CDNs).
+ * Follows Modern Web Guidance for dark mode, tri-state color-scheme toggle,
+ * native <dialog> scroll containment, accessible focus, and responsive tables.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --sf-bg-light: #f4f6f9;
+  --sf-bg-dark: #0c1220;
+  --sf-surface-light: #ffffff;
+  --sf-surface-dark: #131c2e;
+  --sf-surface-2-light: #edf1f6;
+  --sf-surface-2-dark: #1b263d;
+  --sf-border-light: #d8e0ea;
+  --sf-border-dark: #2a3954;
+  --sf-ink-light: #132033;
+  --sf-ink-dark: #e6edf7;
+  --sf-ink-muted-light: #526277;
+  --sf-ink-muted-dark: #94a6c2;
+  --sf-brand-light: #0a5dc2;
+  --sf-brand-dark: #5aa6ff;
+  --sf-brand-ink-light: #ffffff;
+  --sf-brand-ink-dark: #081529;
+  --sf-bar-bg-light: #0b1e36;
+  --sf-bar-bg-dark: #070e1a;
+  --sf-bar-ink: #eef4fc;
+  --sf-bar-muted: #9eb3cc;
+  --sf-bar-border: rgba(255, 255, 255, 0.14);
+  --sf-ok-light: #166534;
+  --sf-ok-dark: #6ee7a8;
+  --sf-ok-bg-light: #dcfce7;
+  --sf-ok-bg-dark: rgba(34, 197, 94, 0.16);
+  --sf-warn-light: #92400e;
+  --sf-warn-dark: #fcd34d;
+  --sf-warn-bg-light: #fef3c7;
+  --sf-warn-bg-dark: rgba(245, 158, 11, 0.18);
+  --sf-bad-light: #991b1b;
+  --sf-bad-dark: #fca5a5;
+  --sf-bad-bg-light: #fee2e2;
+  --sf-bad-bg-dark: rgba(239, 68, 68, 0.18);
+  --sf-focus-light: #0a5dc2;
+  --sf-focus-dark: #74b9ff;
+
+  --sf-bg: var(--sf-bg-light);
+  --sf-surface: var(--sf-surface-light);
+  --sf-surface-2: var(--sf-surface-2-light);
+  --sf-border: var(--sf-border-light);
+  --sf-ink: var(--sf-ink-light);
+  --sf-ink-muted: var(--sf-ink-muted-light);
+  --sf-brand: var(--sf-brand-light);
+  --sf-brand-ink: var(--sf-brand-ink-light);
+  --sf-bar-bg: var(--sf-bar-bg-light);
+  --sf-ok: var(--sf-ok-light);
+  --sf-ok-bg: var(--sf-ok-bg-light);
+  --sf-warn: var(--sf-warn-light);
+  --sf-warn-bg: var(--sf-warn-bg-light);
+  --sf-bad: var(--sf-bad-light);
+  --sf-bad-bg: var(--sf-bad-bg-light);
+  --sf-focus: var(--sf-focus-light);
+
+  @media (prefers-color-scheme: dark) {
+    --sf-bg: var(--sf-bg-dark);
+    --sf-surface: var(--sf-surface-dark);
+    --sf-surface-2: var(--sf-surface-2-dark);
+    --sf-border: var(--sf-border-dark);
+    --sf-ink: var(--sf-ink-dark);
+    --sf-ink-muted: var(--sf-ink-muted-dark);
+    --sf-brand: var(--sf-brand-dark);
+    --sf-brand-ink: var(--sf-brand-ink-dark);
+    --sf-bar-bg: var(--sf-bar-bg-dark);
+    --sf-ok: var(--sf-ok-dark);
+    --sf-ok-bg: var(--sf-ok-bg-dark);
+    --sf-warn: var(--sf-warn-dark);
+    --sf-warn-bg: var(--sf-warn-bg-dark);
+    --sf-bad: var(--sf-bad-dark);
+    --sf-bad-bg: var(--sf-bad-bg-dark);
+    --sf-focus: var(--sf-focus-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --sf-bg: light-dark(var(--sf-bg-light), var(--sf-bg-dark));
+    --sf-surface: light-dark(var(--sf-surface-light), var(--sf-surface-dark));
+    --sf-surface-2: light-dark(var(--sf-surface-2-light), var(--sf-surface-2-dark));
+    --sf-border: light-dark(var(--sf-border-light), var(--sf-border-dark));
+    --sf-ink: light-dark(var(--sf-ink-light), var(--sf-ink-dark));
+    --sf-ink-muted: light-dark(var(--sf-ink-muted-light), var(--sf-ink-muted-dark));
+    --sf-brand: light-dark(var(--sf-brand-light), var(--sf-brand-dark));
+    --sf-brand-ink: light-dark(var(--sf-brand-ink-light), var(--sf-brand-ink-dark));
+    --sf-bar-bg: light-dark(var(--sf-bar-bg-light), var(--sf-bar-bg-dark));
+    --sf-ok: light-dark(var(--sf-ok-light), var(--sf-ok-dark));
+    --sf-ok-bg: light-dark(var(--sf-ok-bg-light), var(--sf-ok-bg-dark));
+    --sf-warn: light-dark(var(--sf-warn-light), var(--sf-warn-dark));
+    --sf-warn-bg: light-dark(var(--sf-warn-bg-light), var(--sf-warn-bg-dark));
+    --sf-bad: light-dark(var(--sf-bad-light), var(--sf-bad-dark));
+    --sf-bad-bg: light-dark(var(--sf-bad-bg-light), var(--sf-bad-bg-dark));
+    --sf-focus: light-dark(var(--sf-focus-light), var(--sf-focus-dark));
+  }
+
+  --sf-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sf-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sf-radius-sm: 6px;
+  --sf-radius: 10px;
+  --sf-radius-lg: 14px;
+  --sf-bar-h: 46px;
+  --sf-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.08);
+  --sf-shadow-lg: 0 18px 48px rgba(7, 14, 26, 0.32);
+
+  accent-color: var(--sf-brand);
+  scrollbar-color: var(--sf-ink-muted) var(--sf-surface-2);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* ── Global Studio Top Bar ──────────────────────────────────────────────── */
+
+.sapsf-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: var(--sf-bar-h);
+  padding-inline: 14px;
+  padding-block: 6px;
+  background: var(--sf-bar-bg);
+  color: var(--sf-bar-ink);
+  border-block-end: 1px solid var(--sf-bar-border);
+  font-family: var(--sf-font-sans);
+  font-size: 13px;
+  line-height: 1.25;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+}
+
+.sapsf-bar *,
+.sapsf-bar *::before,
+.sapsf-bar *::after,
+.sapsf-dialog *,
+.sapsf-dialog *::before,
+.sapsf-dialog *::after {
+  box-sizing: border-box;
+}
+
+.sapsf-bar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sf-bar-ink);
+  text-decoration: none;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  padding: 4px 6px;
+  border-radius: var(--sf-radius-sm);
+}
+
+.sapsf-bar-brand:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sapsf-bar-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  background: #2f81f7;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sapsf-bar-sep {
+  inline-size: 1px;
+  block-size: 18px;
+  background: var(--sf-bar-border);
+  flex-shrink: 0;
+}
+
+.sapsf-bar-phase {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(90, 166, 255, 0.2);
+  color: #b7d7ff;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.sapsf-bar-tool {
+  font-weight: 600;
+  color: var(--sf-bar-ink);
+  white-space: nowrap;
+}
+
+.sapsf-bar-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-inline-size: 100%;
+  padding-block: 2px;
+}
+
+.sapsf-bar-link {
+  position: relative;
+  color: var(--sf-bar-muted);
+  text-decoration: none;
+  padding: 5px 9px;
+  border-radius: var(--sf-radius-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.sapsf-bar-link:hover {
+  color: var(--sf-bar-ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sapsf-bar-link[aria-current="page"] {
+  color: #ffffff;
+}
+
+.sapsf-bar-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px -2px;
+  border-block-end: 2px solid #5aa6ff;
+}
+
+.sapsf-bar-actions {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sapsf-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  min-block-size: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--sf-radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sf-bar-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sapsf-bar-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+.sapsf-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.22);
+  font-family: var(--sf-font-mono);
+  font-size: 10px;
+  color: #d3e1f4;
+}
+
+.sapsf-ctx-text {
+  max-inline-size: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sapsf-bar :focus-visible,
+.sapsf-dialog :focus-visible,
+.sapsf-studio-body :focus-visible {
+  outline: 2px solid var(--sf-focus);
+  outline-offset: 2px;
+}
+
+/* Visually hidden accessible text */
+.sapsf-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Theme toggle icon visibility driven purely by CSS (works even without JS) */
+.sapsf-icon-sun,
+.sapsf-icon-moon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sapsf-theme-label-dark { display: inline; }
+.sapsf-theme-label-light { display: none; }
+.sapsf-icon-moon { display: inline-flex; }
+.sapsf-icon-sun { display: none; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .sapsf-icon-moon,
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .sapsf-theme-label-dark {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .sapsf-icon-sun,
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .sapsf-theme-label-light {
+    display: inline-flex;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .sapsf-icon-moon,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .sapsf-theme-label-dark {
+  display: none;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .sapsf-icon-sun,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .sapsf-theme-label-light {
+  display: inline-flex;
+}
+
+/* ── Native Dialogs (Command Palette + Context Modal) ───────────────────── */
+
+dialog.sapsf-dialog {
+  padding: 0;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-surface);
+  color: var(--sf-ink);
+  box-shadow: var(--sf-shadow-lg);
+  font-family: var(--sf-font-sans);
+  inline-size: min(560px, calc(100dvw - 2rem));
+  max-block-size: min(82dvh, 640px);
+  margin: auto;
+  overflow: hidden;
+}
+
+dialog.sapsf-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.sapsf-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.sapsf-dialog::backdrop {
+  background: rgba(7, 14, 26, 0.56);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.sapsf-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-block-end: 1px solid var(--sf-border);
+}
+
+.sapsf-dialog-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sf-ink);
+}
+
+.sapsf-dialog-close {
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
+  border-radius: var(--sf-radius-sm);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sapsf-dialog-body {
+  padding: 14px 18px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.sapsf-cmd-input {
+  inline-size: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-bg);
+  color: var(--sf-ink);
+  font-family: var(--sf-font-sans);
+  font-size: 14px;
+  margin-block-end: 10px;
+}
+
+.sapsf-cmd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.sapsf-cmd-item a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: var(--sf-radius-sm);
+  color: var(--sf-ink);
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.sapsf-cmd-item a:hover,
+.sapsf-cmd-item a.is-selected {
+  background: var(--sf-surface-2);
+  border-color: var(--sf-border);
+}
+
+.sapsf-cmd-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.sapsf-cmd-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.sapsf-cmd-desc {
+  font-size: 12px;
+  color: var(--sf-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sapsf-cmd-empty {
+  padding: 18px 8px;
+  text-align: center;
+  color: var(--sf-ink-muted);
+  font-size: 13px;
+}
+
+.sapsf-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-block-start: 1px solid var(--sf-border);
+  background: var(--sf-surface-2);
+}
+
+/* ── Shared Product Utilities (Studio Hub + Offline Sub-Apps) ───────────── */
+
+.sapsf-studio-body {
+  margin: 0;
+  background: var(--sf-bg);
+  color: var(--sf-ink);
+  font-family: var(--sf-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  min-block-size: 100dvh;
+}
+
+.sapsf-container {
+  max-inline-size: 1240px;
+  margin-inline: auto;
+  padding: 24px 20px 48px;
+}
+
+.sapsf-card {
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  padding: 18px 20px;
+  box-shadow: var(--sf-shadow);
+}
+
+.sapsf-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
+.sapsf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--sf-radius-sm);
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  color: var(--sf-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sapsf-btn:hover {
+  border-color: var(--sf-brand);
+  color: var(--sf-brand);
+}
+
+.sapsf-btn-primary {
+  background: var(--sf-brand);
+  border-color: var(--sf-brand);
+  color: var(--sf-brand-ink);
+}
+
+.sapsf-btn-primary:hover {
+  filter: brightness(0.94);
+  color: var(--sf-brand-ink);
+}
+
+.sapsf-btn-danger {
+  color: var(--sf-bad);
+  border-color: var(--sf-bad);
+  background: var(--sf-bad-bg);
+}
+
+.sapsf-btn-sm {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.sapsf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--sf-surface-2);
+  color: var(--sf-ink-muted);
+  border: 1px solid var(--sf-border);
+  white-space: nowrap;
+}
+
+.sapsf-badge-ok {
+  background: var(--sf-ok-bg);
+  color: var(--sf-ok);
+  border-color: transparent;
+}
+
+.sapsf-badge-warn {
+  background: var(--sf-warn-bg);
+  color: var(--sf-warn);
+  border-color: transparent;
+}
+
+.sapsf-badge-bad {
+  background: var(--sf-bad-bg);
+  color: var(--sf-bad);
+  border-color: transparent;
+}
+
+.sapsf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-block-end: 12px;
+}
+
+.sapsf-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sf-ink-muted);
+}
+
+.sapsf-field input,
+.sapsf-field select,
+.sapsf-field textarea {
+  inline-size: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-bg);
+  color: var(--sf-ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.sapsf-alert {
+  padding: 10px 14px;
+  border-radius: var(--sf-radius-sm);
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
+  margin-block-end: 14px;
+  font-size: 13px;
+}
+
+.sapsf-alert-ok { background: var(--sf-ok-bg); color: var(--sf-ok); border-color: transparent; }
+.sapsf-alert-warn { background: var(--sf-warn-bg); color: var(--sf-warn); border-color: transparent; }
+.sapsf-alert-bad { background: var(--sf-bad-bg); color: var(--sf-bad); border-color: transparent; }
+
+.sapsf-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 75dvh);
+  container-type: inline-size;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-surface);
+}
+
+.sapsf-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.sapsf-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--sf-surface-2);
+}
+
+.sapsf-table th,
+.sapsf-table td {
+  padding: 9px 12px;
+  text-align: start;
+  border-block-end: 1px solid var(--sf-border);
+  vertical-align: top;
+}
+
+.sapsf-table th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sf-ink-muted);
+}
+
+.sapsf-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--sf-surface);
+}
+
+/* Ensure native HTML hidden attribute always wins over component display rules */
+.sapsf-studio-body [hidden],
+.sapsf-bar [hidden],
+dialog.sapsf-dialog [hidden] {
+  display: none !important;
+}
+
+.sapsf-hero-actions {
+  margin-block-start: 10px;
+}
+
+/* ── Studio Hub Layout ──────────────────────────────────────────────────── */
+
+.sapsf-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-block-end: 20px;
+}
+
+.sapsf-hero h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.sapsf-hero p {
+  margin: 0;
+  color: var(--sf-ink-muted);
+  max-inline-size: 62ch;
+}
+
+.sapsf-studio-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block-end: 22px;
+}
+
+.sapsf-phase-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sapsf-phase-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  color: var(--sf-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sapsf-phase-tab[aria-pressed="true"] {
+  background: var(--sf-brand);
+  border-color: var(--sf-brand);
+  color: var(--sf-brand-ink);
+}
+
+.sapsf-search-input {
+  min-inline-size: 240px;
+  padding: 7px 12px;
+  border-radius: var(--sf-radius-sm);
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  color: var(--sf-ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.sapsf-phase-section {
+  margin-block-end: 26px;
+}
+
+.sapsf-phase-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sf-ink-muted);
+}
+
+.sapsf-tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sapsf-tool-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sapsf-tool-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sapsf-tool-desc {
+  margin: 0;
+  color: var(--sf-ink-muted);
+  font-size: 13px;
+  flex: 1 1 auto;
+}
+
+.sapsf-tool-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sapsf-tool-view {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sapsf-tool-view:hover {
+  color: var(--sf-brand);
+}
+
+.sapsf-tool-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--sf-border);
+}
+
+.sapsf-tool-port {
+  margin-inline-start: auto;
+  font-family: var(--sf-font-mono);
+  font-size: 11px;
+  color: var(--sf-ink-muted);
+}
+
+.sapsf-theme-radios {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sapsf-theme-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sf-ink);
+  cursor: pointer;
+}
+
+/* ── Respectful Dark-Mode Adaptation for Legacy Light-Only Flagship Apps ── */
+
+:root[data-sapsf-dark-compat="1"]:has(> head > meta[name="color-scheme"][content="dark"]) body {
+  background-color: var(--sf-bg) !important;
+  color: var(--sf-ink) !important;
+}
+
+:root[data-sapsf-dark-compat="1"]:has(> head > meta[name="color-scheme"][content="dark"]) :is(.card, .panel, .upload-panel, .sheet, .modal, .box, .surface) {
+  background-color: var(--sf-surface) !important;
+  color: var(--sf-ink) !important;
+  border-color: var(--sf-border) !important;
+}
+
+:root[data-sapsf-dark-compat="1"]:has(> head > meta[name="color-scheme"][content="dark"]) :is(input, select, textarea) {
+  background-color: var(--sf-bg);
+  color: var(--sf-ink);
+  border-color: var(--sf-border);
+}
+
+:root[data-sapsf-dark-compat="1"]:has(> head > meta[name="color-scheme"][content="dark"]) :is(th, td) {
+  border-color: var(--sf-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-sapsf-dark-compat="1"]:not(:has(> head > meta[name="color-scheme"][content="light"])) body {
+    background-color: var(--sf-bg) !important;
+    color: var(--sf-ink) !important;
+  }
+  :root[data-sapsf-dark-compat="1"]:not(:has(> head > meta[name="color-scheme"][content="light"])) :is(.card, .panel, .upload-panel, .sheet, .modal, .box, .surface) {
+    background-color: var(--sf-surface) !important;
+    color: var(--sf-ink) !important;
+    border-color: var(--sf-border) !important;
+  }
+  :root[data-sapsf-dark-compat="1"]:not(:has(> head > meta[name="color-scheme"][content="light"])) :is(input, select, textarea) {
+    background-color: var(--sf-bg);
+    color: var(--sf-ink);
+    border-color: var(--sf-border);
+  }
+  :root[data-sapsf-dark-compat="1"]:not(:has(> head > meta[name="color-scheme"][content="light"])) :is(th, td) {
+    border-color: var(--sf-border);
+  }
+}
+
+/* ── Rule Map Offline Styles (replaces Bootstrap CDN) ───────────────────── */
+
+.rm-wrap {
+  max-inline-size: 1120px;
+  margin-inline: auto;
+  padding: 20px;
+}
+
+.rm-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block-end: 20px;
+  padding-block-end: 14px;
+  border-block-end: 1px solid var(--sf-border);
+}
+
+.rm-nav h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.rm-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.rm-card-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
+.rm-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-block-end: 10px;
+  margin-block-end: 10px;
+  border-block-end: 1px solid var(--sf-border);
+  font-weight: 700;
+}
+
+.rm-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-block-start: 10px;
+  margin-block-start: 12px;
+  border-block-start: 1px solid var(--sf-border);
+}
+
+.rm-muted {
+  color: var(--sf-ink-muted);
+  font-size: 13px;
+}
+
+.rm-inline {
+  display: inline;
+}
+
+.rm-progress {
+  inline-size: 100%;
+  block-size: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--sf-surface-2);
+  border: 1px solid var(--sf-border);
+}
+
+.rm-progress-fill {
+  block-size: 100%;
+  background: var(--sf-brand);
+}
+
+.rm-tabs {
+  display: flex;
+  gap: 6px;
+  border-block-end: 1px solid var(--sf-border);
+  margin-block-end: 14px;
+  overflow-x: auto;
+}
+
+.rm-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--sf-ink-muted);
+  padding: 9px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rm-tab[aria-selected="true"] {
+  color: var(--sf-brand);
+}
+
+.rm-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--sf-brand);
+}
+
+.rm-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-block-end: 18px;
+}
+
+.rm-stat {
+  text-align: center;
+}
+
+.rm-stat-value {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+/* ── Executive Dossier Preview (strict-CSP-safe fragment in /packs) ─────── */
+
+.ed-dossier {
+  display: grid;
+  gap: 14px;
+}
+
+.ed-cover {
+  background: var(--sf-bar-bg);
+  color: var(--sf-bar-ink);
+  border-radius: var(--sf-radius-lg);
+  padding: 22px 24px;
+}
+
+.ed-cover-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ed-cover-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ed-eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+  font-weight: 700;
+  margin-block-end: 4px;
+}
+
+.ed-cover h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.ed-subtitle {
+  margin: 4px 0 0;
+  color: #cbd5e1;
+}
+
+.ed-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  margin: 16px 0 0;
+  padding-block-start: 14px;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.ed-meta dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sf-bar-muted);
+}
+
+.ed-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.ed-status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.ed-status-pass { background: var(--sf-ok-bg); color: var(--sf-ok); }
+.ed-status-attention_required { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.ed-status-blocked { background: var(--sf-bad-bg); color: var(--sf-bad); }
+.ed-status-incomplete { background: var(--sf-surface-2); color: var(--sf-ink-muted); }
+
+.ed-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.ed-kpi,
+.ed-card {
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  padding: 16px 18px;
+}
+
+.ed-kpi-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sf-ink-muted);
+  font-weight: 700;
+}
+
+.ed-kpi-value {
+  font-size: 26px;
+  font-weight: 800;
+  margin-block-start: 4px;
+}
+
+.ed-card h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.ed-callout {
+  border-inline-start: 4px solid var(--sf-bad);
+}
+
+.ed-callout-ok {
+  border-inline-start: 4px solid var(--sf-ok);
+}
+
+.ed-sev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.ed-sev-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: var(--sf-radius-sm);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.ed-sev-count { font-size: 18px; }
+.ed-sev-critical { background: var(--sf-bad-bg); color: var(--sf-bad); }
+.ed-sev-high { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.ed-sev-medium { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.ed-sev-low { background: var(--sf-surface-2); color: var(--sf-brand); }
+.ed-sev-info { background: var(--sf-surface-2); color: var(--sf-ink-muted); }
+
+.ed-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ed-priority-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.ed-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-sm);
+}
+
+.ed-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ed-table th,
+.ed-table td {
+  text-align: start;
+  padding: 8px 10px;
+  border-block-end: 1px solid var(--sf-border);
+  vertical-align: top;
+}
+
+.ed-table th {
+  background: var(--sf-surface-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sf-ink-muted);
+}
+
+.ed-muted {
+  color: var(--sf-ink-muted);
+  font-size: 12px;
+}
+
+.ed-footer {
+  text-align: center;
+  color: var(--sf-ink-muted);
+  font-size: 12px;
+}
+
+/* ── Print Hygiene ──────────────────────────────────────────────────────── */
+
+@media print {
+  .sapsf-bar,
+  dialog.sapsf-dialog {
+    display: none !important;
+  }
+}
