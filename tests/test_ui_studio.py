@@ -92,7 +92,7 @@ def test_list_known_tenant_aliases_never_leaks_secrets(isolated_ctx: Path, tmp_p
 
 
 def test_ui_assets_are_whitelisted_and_offline() -> None:
-    for name in ("tokens.css", "theme-init.js", "chrome.js"):
+    for name in ("tokens.css", "theme-init.js", "chrome.js", "favicon.svg"):
         loaded = serve_ui_asset_bytes(name)
         assert loaded is not None
         raw, mime = loaded
@@ -100,7 +100,13 @@ def test_ui_assets_are_whitelisted_and_offline() -> None:
         assert len(text) > 50
         assert "cdn.jsdelivr.net" not in text
         assert "fonts.googleapis.com" not in text
-        assert ("css" in mime) if name.endswith(".css") else ("javascript" in mime)
+        if name.endswith(".css"):
+            assert "css" in mime
+        elif name.endswith(".svg"):
+            assert mime == "image/svg+xml"
+            assert "<svg" in text
+        else:
+            assert "javascript" in mime
     assert serve_ui_asset_bytes("../studio.py") is None
     assert serve_ui_asset_bytes("unknown.js") is None
 
@@ -119,6 +125,7 @@ def test_inject_studio_chrome_has_no_inline_scripts_or_styles(isolated_ctx: Path
     assert "/_sapsf_ui/tokens.css" in out
     assert "/_sapsf_ui/theme-init.js" in out
     assert "/_sapsf_ui/chrome.js" in out
+    assert "/_sapsf_ui/favicon.svg" in out
     assert "Northwind" in out
     assert 'aria-current="page"' in out
     # No inline <script> bodies or inline style attributes injected.
@@ -126,6 +133,16 @@ def test_inject_studio_chrome_has_no_inline_scripts_or_styles(isolated_ctx: Path
     assert 'style="' not in out.lower()
     # Idempotent if applied twice.
     assert inject_studio_chrome_html(out, tool_id="sf-rule-tester") == out
+
+    # Preserves a tool's own favicon instead of injecting the Studio default.
+    with_own_icon = (
+        '<!doctype html><html lang="en"><head>'
+        '<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">'
+        "<title>Demo</title></head><body><main>Hello</main></body></html>"
+    )
+    out_own = inject_studio_chrome_html(with_own_icon, tool_id="sf-rule-tester")
+    assert "/static/favicon.svg" in out_own
+    assert "/_sapsf_ui/favicon.svg" not in out_own
 
 
 def test_flask_attach_studio_chrome_and_context_api(isolated_ctx: Path) -> None:
@@ -191,6 +208,11 @@ def test_studio_app_renders_all_tools_and_enforces_security(
     assert "frame-ancestors 'none'" in home.headers["Content-Security-Policy"]
     assert "script-src 'self'" in home.headers["Content-Security-Policy"]
     body = home.get_data(as_text=True)
+    assert "/_sapsf_ui/favicon.svg" in body
+    fav = client.get("/_sapsf_ui/favicon.svg")
+    assert fav.status_code == 200
+    assert fav.mimetype == "image/svg+xml"
+    assert b"<svg" in fav.data
     for tool in STUDIO_TOOLS:
         assert tool.name in body
     assert "<script>" not in body.lower()

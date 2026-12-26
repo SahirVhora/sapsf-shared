@@ -27,12 +27,14 @@ _ASSET_MIME: dict[str, str] = {
     "tokens.css": "text/css; charset=utf-8",
     "theme-init.js": "application/javascript; charset=utf-8",
     "chrome.js": "application/javascript; charset=utf-8",
+    "favicon.svg": "image/svg+xml",
 }
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 _HTML_TAG_RE = re.compile(r"<html\b([^>]*)>", re.IGNORECASE)
 _HEAD_TAG_RE = re.compile(r"<head\b[^>]*>", re.IGNORECASE)
 _META_CS_RE = re.compile(r'<meta\s+name=["\']color-scheme["\'][^>]*>', re.IGNORECASE)
+_ICON_LINK_RE = re.compile(r'<link\b[^>]*\brel=["\'](?:shortcut\s+)?icon["\']', re.IGNORECASE)
 _BODY_OPEN_RE = re.compile(r"<body\b[^>]*>", re.IGNORECASE)
 _BODY_CLOSE_RE = re.compile(r"</body\s*>", re.IGNORECASE)
 
@@ -77,10 +79,16 @@ def _tool_href(studio_url: str, tool_id: str, path: str = "/") -> str:
     return f"{studio_url}/launch/{tool_id}?next={_html.escape(clean_path, quote=True)}"
 
 
-def render_chrome_head(context: StudioContext) -> str:
+def render_chrome_head(context: StudioContext, *, include_favicon: bool = True) -> str:
     """Render external CSS + FOUC-free theme init tags for ``<head>``."""
+    favicon_tag = (
+        '<link rel="icon" type="image/svg+xml" href="/_sapsf_ui/favicon.svg">\n'
+        if include_favicon
+        else ""
+    )
     return (
         f'<meta name="color-scheme" content="{_esc(context.color_scheme_meta)}">\n'
+        f"{favicon_tag}"
         '<link rel="stylesheet" href="/_sapsf_ui/tokens.css">\n'
         '<script src="/_sapsf_ui/theme-init.js"></script>\n'
     )
@@ -273,7 +281,8 @@ def inject_studio_chrome_html(
     )
     # Remove any hardcoded color-scheme meta tag so our Studio meta wins cleanly.
     updated = _META_CS_RE.sub("", updated)
-    head_snippet = render_chrome_head(ctx)
+    has_icon = bool(_ICON_LINK_RE.search(updated))
+    head_snippet = render_chrome_head(ctx, include_favicon=not has_icon)
     updated = _HEAD_TAG_RE.sub(lambda m: f"{m.group(0)}\n{head_snippet}", updated, count=1)
 
     body_snippet = render_chrome_body(
