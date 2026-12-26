@@ -152,7 +152,12 @@ def render_chrome_body(
         f'<a href="{_esc(studio_url + "/")}">'
         '<span class="sapsf-cmd-meta"><span class="sapsf-cmd-name">SAP SF Studio Hub</span>'
         '<span class="sapsf-cmd-desc">View all 12 consolidated tools &amp; status</span></span>'
-        '<span class="sapsf-badge">Hub</span></a></li>'
+        '<span class="sapsf-badge">Hub</span></a></li>',
+        '<li class="sapsf-cmd-item" data-search="engagement packs dossier excel xlsx assurance zip export report">'
+        f'<a href="{_esc("/packs" if is_studio else studio_url + "/packs")}">'
+        '<span class="sapsf-cmd-meta"><span class="sapsf-cmd-name">Engagement Pack Studio</span>'
+        '<span class="sapsf-cmd-desc">Preview &amp; export 4-artifact packs (.zip, PDF dossier, XLSX, JSON)</span></span>'
+        '<span class="sapsf-badge">Packs</span></a></li>',
     ]
     for item in STUDIO_TOOLS:
         hay = f"{item.name} {item.phase} {item.tagline} {item.id}"

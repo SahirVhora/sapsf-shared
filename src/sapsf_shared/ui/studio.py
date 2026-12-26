@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import atexit
 import html as _html
+import io
+import json
 import os
 import secrets
 import socket
@@ -13,8 +15,15 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
-from flask import Flask, abort, jsonify, redirect, request, session
+from flask import Flask, Response, abort, jsonify, redirect, request, send_file, session
 
+from sapsf_shared.reporting import (
+    assert_safe_assurance_document,
+    build_engagement_pack,
+    render_action_workbook_xlsx,
+    render_executive_dossier_html,
+    sample_assurance_document,
+)
 from sapsf_shared.ui.flask_chrome import attach_studio_chrome, is_same_origin_loopback
 from sapsf_shared.ui.registry import PHASE_ORDER, STUDIO_TOOLS, TOOLS_BY_PHASE, StudioTool, get_tool
 from sapsf_shared.ui.studio_context import (
@@ -222,6 +231,7 @@ def _render_studio_html(
         '<div class="sapsf-card">'
         f"<div><strong>Active engagement:</strong> <span data-sapsf-ctx-label>{_esc(ctx_label)}</span></div>"
         f'<div class="rm-muted">{running_count}/12 running &middot; {tenant_note} &middot; theme: {_esc(theme)}</div>'
+        '<div class="rm-actions"><a class="sapsf-btn sapsf-btn-primary sapsf-btn-sm" href="/packs">Engagement Pack Studio</a></div>'
         "</div></section>\n"
         '<div class="sapsf-studio-controls">'
         f'<div class="sapsf-phase-tabs" role="group" aria-label="Filter by delivery phase">{"".join(phase_buttons)}</div>'
@@ -248,6 +258,7 @@ def create_studio_app(
     app = Flask(__name__)
     app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
     app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1", "[::1]"]
+    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
     app.extensions["sapsf_studio_manager"] = manager
 
     def _ensure_csrf() -> str:
@@ -269,7 +280,7 @@ def create_studio_app(
     def _security_headers(response: Any) -> Any:
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; script-src 'self'; style-src 'self'; "
@@ -324,6 +335,118 @@ def create_studio_app(
                 "tool": manager.status_for(get_tool(tool_id)) if get_tool(tool_id) else None,
             }
         ), code
+
+    @app.get("/packs")
+    def packs_page() -> Any:
+        csrf = _ensure_csrf()
+        return (
+            '<!doctype html>\n<html lang="en">\n<head>\n'
+            '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            "<title>Engagement Pack Studio — SAP SF Studio</title>\n"
+            '</head>\n<body class="sapsf-studio-body">\n<main class="sapsf-container">\n'
+            '<section class="sapsf-hero"><div><h1>Engagement Pack Studio</h1>'
+            "<p>Convert any <code>sapsf-assurance/v1</code> JSON run into a standardized, "
+            "offline, boardroom-ready 4-artifact Client Engagement Pack: Executive HTML/PDF Dossier, "
+            "Styled 4-Tab Excel Action Workbook, validated Assurance JSON, and SHA-256 <code>manifest.json</code>.</p></div>"
+            '<a class="sapsf-btn sapsf-btn-sm" href="/">Back to Studio Hub</a></section>\n'
+            '<div class="sapsf-grid">\n'
+            '<section class="sapsf-card"><h2>1-Click Interactive Demo Pack</h2>'
+            '<p class="rm-muted">Preview or download a realistic synthetic Wave 2 EC + RBP assurance pack.</p>'
+            '<div class="rm-actions">'
+            '<a class="sapsf-btn sapsf-btn-primary sapsf-btn-sm" href="/packs/sample/preview">Preview Dossier</a>'
+            '<a class="sapsf-btn sapsf-btn-sm" href="/packs/sample/zip">Download Pack (.zip)</a>'
+            '<a class="sapsf-btn sapsf-btn-sm" href="/packs/sample/xlsx">Excel (.xlsx)</a>'
+            '<a class="sapsf-btn sapsf-btn-sm" href="/packs/sample/html">HTML Dossier</a>'
+            '<a class="sapsf-btn sapsf-btn-sm" href="/packs/sample/json">Assurance JSON</a>'
+            "</div></section>\n"
+            '<section class="sapsf-card"><h2>Build Pack from Assurance JSON</h2>'
+            '<form method="POST" action="/packs/build" enctype="multipart/form-data">'
+            f'<input type="hidden" name="csrf_token" value="{_esc(csrf)}">'
+            '<div class="sapsf-field"><label for="assurance_file">sapsf-assurance/v1 JSON file</label>'
+            '<input id="assurance_file" name="assurance_file" type="file" accept=".json,application/json" required></div>'
+            '<div class="sapsf-field"><label for="pack_format">Output format</label>'
+            '<select id="pack_format" name="format">'
+            '<option value="zip">4-Artifact Engagement Pack (.zip)</option>'
+            '<option value="preview">Preview Dossier in Browser</option>'
+            '<option value="html">Standalone Executive HTML / PDF Dossier</option>'
+            '<option value="xlsx">Styled 4-Tab Excel Workbook (.xlsx)</option>'
+            "</select></div>"
+            '<button type="submit" class="sapsf-btn sapsf-btn-primary sapsf-btn-sm">Validate &amp; Build</button>'
+            "</form></section>\n</div>\n</main>\n</body>\n</html>\n"
+        )
+
+    def _serve_pack_format(document: dict[str, Any], fmt: str) -> Any:
+        if fmt == "preview":
+            fragment = render_executive_dossier_html(document, standalone=False)
+            return (
+                '<!doctype html>\n<html lang="en">\n<head>\n'
+                '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+                f"<title>{_esc(document['engagement']['name'])} — Dossier Preview</title>\n"
+                '</head>\n<body class="sapsf-studio-body">\n<main class="sapsf-container">\n'
+                '<div class="rm-actions">'
+                '<a class="sapsf-btn sapsf-btn-sm" href="/packs">&larr; Engagement Packs</a>'
+                '<a class="sapsf-btn sapsf-btn-primary sapsf-btn-sm" href="/packs/sample/zip">Download Demo Pack (.zip)</a>'
+                "</div>\n"
+                f"{fragment}\n</main>\n</body>\n</html>\n"
+            )
+        if fmt == "json":
+            payload = (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
+            return send_file(
+                io.BytesIO(payload),
+                mimetype="application/json",
+                as_attachment=True,
+                download_name=f"{document['run']['id']}_assurance.json",
+            )
+        if fmt == "html":
+            html_bytes = render_executive_dossier_html(document, standalone=True).encode("utf-8")
+            return send_file(
+                io.BytesIO(html_bytes),
+                mimetype="text/html; charset=utf-8",
+                as_attachment=True,
+                download_name=f"{document['run']['id']}_executive_dossier.html",
+            )
+        if fmt == "xlsx":
+            xlsx_bytes = render_action_workbook_xlsx(document)
+            return send_file(
+                io.BytesIO(xlsx_bytes),
+                mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                as_attachment=True,
+                download_name=f"{document['run']['id']}_action_workbook.xlsx",
+            )
+        if fmt == "zip":
+            pack = build_engagement_pack(document)
+            return send_file(
+                io.BytesIO(pack.zip_bytes),
+                mimetype="application/zip",
+                as_attachment=True,
+                download_name=pack.filename,
+            )
+        abort(404)
+
+    @app.get("/packs/sample/<fmt>")
+    def packs_sample(fmt: str) -> Any:
+        if fmt not in {"preview", "zip", "html", "xlsx", "json"}:
+            abort(404)
+        return _serve_pack_format(sample_assurance_document(), fmt)
+
+    @app.post("/packs/build")
+    def packs_build() -> Any:
+        if not is_same_origin_loopback(request.headers.get("Origin"), request.host):
+            abort(403, "Cross-origin request blocked")
+        _check_csrf()
+        upload = request.files.get("assurance_file")
+        if upload is None or not upload.filename:
+            return Response("Missing assurance_file upload", status=400, mimetype="text/plain")
+        try:
+            raw = upload.read().decode("utf-8")
+            document = json.loads(raw)
+            assert_safe_assurance_document(document)
+        except Exception as exc:
+            return jsonify({"error": f"Assurance validation failed: {exc}"}), 422
+        fmt = request.form.get("format", "zip").strip().lower()
+        if fmt not in {"preview", "zip", "html", "xlsx", "json"}:
+            return jsonify({"error": f"Unsupported format: {fmt}"}), 400
+        return _serve_pack_format(document, fmt)
 
     @app.post("/api/studio/tools/<tool_id>/stop")
     def stop_tool_api(tool_id: str) -> Any:

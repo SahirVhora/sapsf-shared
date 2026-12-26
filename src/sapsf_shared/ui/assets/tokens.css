@@ -1010,6 +1010,208 @@ dialog.sapsf-dialog::backdrop {
   font-weight: 800;
 }
 
+/* ── Executive Dossier Preview (strict-CSP-safe fragment in /packs) ─────── */
+
+.ed-dossier {
+  display: grid;
+  gap: 14px;
+}
+
+.ed-cover {
+  background: var(--sf-bar-bg);
+  color: var(--sf-bar-ink);
+  border-radius: var(--sf-radius-lg);
+  padding: 22px 24px;
+}
+
+.ed-cover-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ed-cover-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ed-eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+  font-weight: 700;
+  margin-block-end: 4px;
+}
+
+.ed-cover h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.ed-subtitle {
+  margin: 4px 0 0;
+  color: #cbd5e1;
+}
+
+.ed-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  margin: 16px 0 0;
+  padding-block-start: 14px;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.ed-meta dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sf-bar-muted);
+}
+
+.ed-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.ed-status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.ed-status-pass { background: var(--sf-ok-bg); color: var(--sf-ok); }
+.ed-status-attention_required { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.ed-status-blocked { background: var(--sf-bad-bg); color: var(--sf-bad); }
+.ed-status-incomplete { background: var(--sf-surface-2); color: var(--sf-ink-muted); }
+
+.ed-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.ed-kpi,
+.ed-card {
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  padding: 16px 18px;
+}
+
+.ed-kpi-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sf-ink-muted);
+  font-weight: 700;
+}
+
+.ed-kpi-value {
+  font-size: 26px;
+  font-weight: 800;
+  margin-block-start: 4px;
+}
+
+.ed-card h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.ed-callout {
+  border-inline-start: 4px solid var(--sf-bad);
+}
+
+.ed-callout-ok {
+  border-inline-start: 4px solid var(--sf-ok);
+}
+
+.ed-sev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.ed-sev-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: var(--sf-radius-sm);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.ed-sev-count { font-size: 18px; }
+.ed-sev-critical { background: var(--sf-bad-bg); color: var(--sf-bad); }
+.ed-sev-high { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.ed-sev-medium { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.ed-sev-low { background: var(--sf-surface-2); color: var(--sf-brand); }
+.ed-sev-info { background: var(--sf-surface-2); color: var(--sf-ink-muted); }
+
+.ed-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ed-priority-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.ed-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-sm);
+}
+
+.ed-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ed-table th,
+.ed-table td {
+  text-align: start;
+  padding: 8px 10px;
+  border-block-end: 1px solid var(--sf-border);
+  vertical-align: top;
+}
+
+.ed-table th {
+  background: var(--sf-surface-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sf-ink-muted);
+}
+
+.ed-muted {
+  color: var(--sf-ink-muted);
+  font-size: 12px;
+}
+
+.ed-footer {
+  text-align: center;
+  color: var(--sf-ink-muted);
+  font-size: 12px;
+}
+
 /* ── Print Hygiene ──────────────────────────────────────────────────────── */
 
 @media print {

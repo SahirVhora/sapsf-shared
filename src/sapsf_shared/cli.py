@@ -44,11 +44,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     studio.add_argument("--no-browser", action="store_true", help="Do not open a browser window")
 
+    pack = subparsers.add_parser(
+        "pack", help="Build 4-artifact client engagement packs from sapsf-assurance/v1 JSON"
+    )
+    pack_sub = pack.add_subparsers(dest="pack_command", required=True)
+    pack_build = pack_sub.add_parser("build", help="Generate Engagement Pack ZIP / HTML / XLSX")
+    pack_build.add_argument("assurance_json", type=Path, help="Input sapsf-assurance/v1 JSON")
+    pack_build.add_argument("--out", type=Path, required=True, help="Output .zip, .html, or .xlsx")
+    pack_build.add_argument("--subtitle", default="", help="Optional dossier subtitle")
+
     args = parser.parse_args(argv)
 
     try:
         if args.command == "studio":
             return _studio_main(args)
+        if args.command == "pack":
+            return _pack_main(args)
         store = SnapshotStore(args.root)
         if args.command == "snapshot":
             return _snapshot_main(args, store)
@@ -56,6 +67,32 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 1
+
+
+def _pack_main(args: argparse.Namespace) -> int:
+    from sapsf_shared.reporting import (
+        build_engagement_pack,
+        render_action_workbook_xlsx,
+        render_executive_dossier_html,
+    )
+
+    src = Path(args.assurance_json)
+    document = json.loads(src.read_text(encoding="utf-8"))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    suffix = out.suffix.lower()
+    if suffix == ".html":
+        out.write_text(
+            render_executive_dossier_html(document, subtitle=args.subtitle, standalone=True),
+            encoding="utf-8",
+        )
+    elif suffix == ".xlsx":
+        out.write_bytes(render_action_workbook_xlsx(document))
+    else:
+        pack = build_engagement_pack(document, subtitle=args.subtitle)
+        out.write_bytes(pack.zip_bytes)
+    print(str(out))
+    return 0
 
 
 def _studio_main(args: argparse.Namespace) -> int:
