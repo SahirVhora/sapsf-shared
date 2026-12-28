@@ -251,7 +251,7 @@
   flex-shrink: 0;
 }
 
-.sapsf-bar-btn {
+.sapsf-bar .sapsf-bar-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -268,7 +268,7 @@
   white-space: nowrap;
 }
 
-.sapsf-bar-btn:hover {
+.sapsf-bar .sapsf-bar-btn:hover {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.36);
 }
