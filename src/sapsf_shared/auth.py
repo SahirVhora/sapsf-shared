@@ -19,7 +19,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -76,9 +76,7 @@ class CredentialStore:
     def _default_fallback_path() -> Path:
         """XDG-compliant default location: ~/.config/sapsf/secrets.json."""
         xdg = os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))
-        path = Path(xdg) / "sapsf" / "secrets.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        return path
+        return Path(xdg) / "sapsf" / "secrets.json"
 
     def _file_load(self) -> dict[str, str]:
         if self._fallback.exists():
@@ -94,6 +92,7 @@ class CredentialStore:
         import tempfile as _tempfile
 
         try:
+            self._fallback.parent.mkdir(parents=True, exist_ok=True)
             tmp_fd, tmp_path = _tempfile.mkstemp(
                 dir=str(self._fallback.parent),
                 prefix=".secrets.",
@@ -189,8 +188,8 @@ class AuthConfig:
     key_path: str = ""
     timeout_sec: int = 30
 
-    # Optional store for persisting / retrieving secrets
-    store: CredentialStore = field(default_factory=CredentialStore)
+    # Optional store for persisting / retrieving secrets (lazily initialized on first use)
+    store: CredentialStore | None = None
 
     # ── Validation ─────────────────────────────────────────────────────
 
@@ -242,25 +241,35 @@ class AuthConfig:
 
     # ── Persistence helpers (store / load via keyring/file) ────────────
 
+    def _get_store(self) -> CredentialStore:
+        """Return the configured CredentialStore, initializing it lazily on first use."""
+        if self.store is None:
+            self.store = CredentialStore()
+        return self.store
+
     def save_secrets(self) -> None:
         """Persist password or client_secret for this config's base_url."""
         alias = self._alias()
         if self.auth_type == "basic" and self.password:
-            self.store.set(f"{alias}:password", self.password)
+            self._get_store().set(f"{alias}:password", self.password)
         elif self.auth_type == "oauth2" and self.client_secret:
-            self.store.set(f"{alias}:client_secret", self.client_secret)
+            self._get_store().set(f"{alias}:client_secret", self.client_secret)
 
     def load_secrets(self) -> None:
         """Hydrate password / client_secret from the credential store."""
         alias = self._alias()
         if self.auth_type == "basic":
-            stored = self.store.get(f"{alias}:password")
+            stored = self._get_store().get(f"{alias}:password")
             if stored:
                 self.password = stored
         elif self.auth_type == "oauth2":
-            stored = self.store.get(f"{alias}:client_secret")
+            stored = self._get_store().get(f"{alias}:client_secret")
             if stored:
                 self.client_secret = stored
+
+    def with_timeout(self, timeout_sec: int) -> AuthConfig:
+        """Return a copy of this AuthConfig with ``timeout_sec`` updated."""
+        return replace(self, timeout_sec=max(1, int(timeout_sec)))
 
     def _alias(self) -> str:
         """Derive a short alias from base_url for keyring keys."""
@@ -393,6 +402,11 @@ def build_requests_auth(config: AuthConfig) -> tuple[Any, Any]:
         return None, CertificateAuth.build(config)
     else:
         raise AuthError(f"Unsupported auth_type: {config.auth_type}")
+
+
+def with_timeout(auth: AuthConfig, timeout_sec: int) -> AuthConfig:
+    """Return a copy of *auth* with ``timeout_sec`` updated (at least 1 second)."""
+    return replace(auth, timeout_sec=max(1, int(timeout_sec)))
 
 
 def build_auth_headers(config: AuthConfig) -> dict[str, str]:

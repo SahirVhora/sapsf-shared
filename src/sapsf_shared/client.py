@@ -191,6 +191,18 @@ class SFClient:
 
     def _check_response(self, resp: requests.Response, url: str) -> dict[str, Any]:
         """Parse JSON, handle auth errors, and return the OData payload dict."""
+        self._raise_for_status(resp, url)
+        try:
+            return resp.json()
+        except json.JSONDecodeError as exc:
+            raise SFClientError(
+                f"Non-JSON response from {url}: {exc}",
+                body=resp.text[:500],
+                url=url,
+            ) from exc
+
+    def _raise_for_status(self, resp: requests.Response, url: str) -> None:
+        """Raise SFClientError for redirects, auth failures and other HTTP errors."""
         if 300 <= resp.status_code < 400:
             raise SFClientError(
                 "Rejected redirect from credentialed SuccessFactors request",
@@ -227,18 +239,46 @@ class SFClient:
                 body=body,
                 url=url,
             )
-        try:
-            return resp.json()
-        except json.JSONDecodeError as exc:
-            raise SFClientError(
-                f"Non-JSON response from {url}: {exc}",
-                body=resp.text[:500],
-                url=url,
-            ) from exc
 
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
+
+    def get_metadata(self, entity_set: str | None = None) -> str:
+        """Return the OData ``$metadata`` XML for one entity set, or the whole service.
+
+        Uses the same credentials, retries and redirect refusal as ``get``. The XML
+        describes fields (type, length, required, visible, picklist); it holds no
+        employee data.
+        """
+        url = self._url(f"{entity_set}/$metadata" if entity_set else "$metadata")
+        resp = self._request_with_retry("GET", url, headers={"Accept": "application/xml"})
+        self._raise_for_status(resp, url)
+        return resp.text
+
+    def get_count(
+        self,
+        entity_set: str,
+        *,
+        filter_expr: str | None = None,
+        params: dict[str, str] | None = None,
+    ) -> int:
+        """Return the integer count from ``<entity_set>/$count``."""
+        url = self._url(f"{entity_set}/$count")
+        query: dict[str, str] = dict(params) if params else {}
+        if filter_expr:
+            query["$filter"] = filter_expr
+        resp = self._request_with_retry("GET", url, params=query or None)
+        self._raise_for_status(resp, url)
+        raw = (resp.text or "").strip().lstrip("\ufeff")
+        try:
+            return int(raw)
+        except ValueError as exc:
+            raise SFClientError(
+                f"Non-integer $count response from {url}: {raw[:120]!r}",
+                body=raw[:500],
+                url=url,
+            ) from exc
 
     def get(
         self,

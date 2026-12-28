@@ -425,3 +425,30 @@ class TestPerformanceDefaults:
         SFClient(auth_config)._request_with_retry("GET", "https://api.example.com/Users")
 
         mock_sleep.assert_called_once_with(1)
+
+
+class TestGetMetadata:
+    @patch("requests.Session.request")
+    def test_entity_metadata_xml(self, mock_request, auth_config):
+        resp = MagicMock(status_code=200, text="<edmx:Edmx/>")
+        mock_request.return_value = resp
+        client = SFClient(auth_config)
+        assert client.get_metadata("PerPersonal") == "<edmx:Edmx/>"
+        args, kwargs = mock_request.call_args
+        assert args[1] == "https://api.example.com/odata/v2/PerPersonal/$metadata"
+        assert kwargs["headers"] == {"Accept": "application/xml"}
+        assert kwargs["allow_redirects"] is False
+
+    @patch("requests.Session.request")
+    def test_service_metadata_url(self, mock_request, auth_config):
+        mock_request.return_value = MagicMock(status_code=200, text="<x/>")
+        SFClient(auth_config).get_metadata()
+        assert mock_request.call_args[0][1] == "https://api.example.com/odata/v2/$metadata"
+
+    @pytest.mark.parametrize("status", [302, 401, 403, 404])
+    @patch("requests.Session.request")
+    def test_errors_raise(self, mock_request, status, auth_config):
+        mock_request.return_value = MagicMock(status_code=status, text="<error/>")
+        with pytest.raises(SFClientError) as exc:
+            SFClient(auth_config).get_metadata("PerPersonal")
+        assert exc.value.status_code == status
