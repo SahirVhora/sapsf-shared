@@ -141,7 +141,7 @@ STUDIO_TOOLS: tuple[StudioTool, ...] = (
         sub_views=(
             SubView("Instances", "/"),
             SubView("EC Migration", "/ec-migration"),
-            SubView("Offline Compare", "/instance-compare/"),
+            SubView("Data Models", "/data-models"),
             SubView("Wave Matrix", "/ec-migration/wave-matrix"),
         ),
         entrypoint_kind="app_py",

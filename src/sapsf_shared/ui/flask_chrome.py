@@ -357,6 +357,15 @@ def attach_studio_chrome(
 
     app.register_blueprint(bp)
 
+    # Exempt Studio UI static assets & context endpoints from Flask-Limiter
+    # default limits so chrome CSS/JS never 429s after repeated page loads.
+    limiters = app.extensions.get("limiter")
+    if limiters:
+        for lim in limiters if isinstance(limiters, (set, list, tuple)) else (limiters,):
+            exempt_fn = getattr(lim, "exempt", None)
+            if callable(exempt_fn):
+                exempt_fn(bp)
+
     def _resolve_csrf_token() -> str:
         for key in ("csrf_token", "sf_reference_csrf", "csrf"):
             val = session.get(key)
