@@ -28,8 +28,9 @@ def _meta(*fields: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {f["field"].lower(): f for f in fields}
 
 
-def _fo(link: str) -> dict[str, dict[str, Any]]:
+def _fo(link: str, *more: str) -> dict[str, dict[str, Any]]:
     return _meta(
+        *[_f(name) for name in more],
         _f("externalCode", True), _f("startDate", True), _f("status", True),
         _f("name_defaultValue", max_length=20), _f("description_defaultValue"), _f(f"{link}Prop", True),
         _f(link, kind="navigation"),
@@ -37,9 +38,9 @@ def _fo(link: str) -> dict[str, dict[str, Any]]:
 
 
 META = {
-    "FOBusinessUnit": _fo("cust_legalEntity"),
-    "FODivision": _fo("cust_BusinessUnit"),
-    "FODepartment": _fo("cust_Division"),
+    "FOBusinessUnit": _fo("cust_legalEntity", "cust_parentBusinessUnit", "cust_businessUnitType"),
+    "FODivision": _fo("cust_BusinessUnit", "parent"),
+    "FODepartment": _fo("cust_Division", "parent"),
     "Bank": _meta(_f("externalCode", True), _f("bankName"), _f("bankCountry"), _f("routingNumber")),
 }
 PARENT = {
@@ -387,16 +388,16 @@ def test_codes_with_quotes_and_banks_without_dates(tmp_path: Path) -> None:
 def test_what_a_tool_holds_is_not_created_and_holds_what_hangs_under_it() -> None:
     records = _tree()
     unit = records[2]
-    unit.values["cust_businessUnitType.externalCode"] = "RETAIL"
+    unit.values["headOfUnit.externalCode"] = "Somebody"
     unit.values["name.xx_XX"] = "A language the instance lacks"
     unit.values["headOfUnit"] = ""
     unmapped = fp.unmapped_columns(unit.spec, unit.values)
-    assert unmapped == ["cust_businessUnitType.externalCode"]
-    unit.held = ["The unit type is not sent."]
+    assert unmapped == ["headOfUnit.externalCode"]
+    unit.held = ["The head of unit is not sent."]
     for _again in range(2):
         planned = fp.plan(records, SF(), META)
         assert {r.status for r in planned} == {fp.BLOCKED}
-        assert planned[0].problems == ["The unit type is not sent."] and not planned[0].payload
+        assert planned[0].problems == ["The head of unit is not sent."] and not planned[0].payload
     (there,) = fp.plan([unit], SF(("FOBusinessUnit", "BU1")), META)
     assert (there.status, there.problems) == (fp.EXISTS, [])  # nothing to hold: SF has it
 
@@ -468,3 +469,105 @@ def test_one_request_whatever_sf_answers(
     assert sum(c.request.method == "POST" for c in responses.calls) == 1
     assert res["results"][0]["state"] == state and not res["ok"]
     assert "not-a-real-value" not in Path(res["report"]).read_text()
+
+
+def _dep(code: str, over: str = "", **more: str) -> fp.Record:
+    return _rec("FODepartment", code, "DIV1", **{"parentDepartment.externalCode": over}, **more)
+
+
+DIV = ("FODivision", "DIV1")
+
+
+def test_a_parent_of_the_same_object_goes_first_and_is_sent_as_a_code(tmp_path: Path) -> None:
+    records = [_dep("A", "B"), _dep("B", "C"), _dep("C"), _dep("D")]  # A hangs under B under C
+    sf = SF(DIV)
+    planned = fp.plan(records, sf, META)
+    assert [r.code for r in planned] == ["C", "D", "B", "A"]
+    assert {r.code: r.payload.get("parent") for r in planned} == {
+        "A": "B", "B": "C", "C": None, "D": None,
+    }  # fmt: skip
+    assert _send(sf, tmp_path, records)["ok"]
+    assert sf.posts == ["C", "D", "B", "A"]
+
+
+def test_a_parent_of_the_same_object_may_be_in_sf_only() -> None:
+    (record,) = fp.plan([_dep("A", "OLD")], SF(DIV, ("FODepartment", "OLD")), META)
+    assert (record.status, record.payload["parent"]) == (fp.CREATE, "OLD")
+    (record,) = fp.plan([_dep("A", "OLD")], SF(DIV), META)
+    assert record.problems == ["Department OLD is not in SF and this run would not create it."]
+
+
+def test_a_parent_that_starts_later_holds_the_record() -> None:
+    later = _dep("B", effectiveStartDate="1950-01-01")
+    planned = {r.code: r for r in fp.plan([_dep("A", "B"), later], SF(DIV), META)}
+    assert planned["B"].status == fp.CREATE
+    assert planned["A"].problems == ["Department B would start on 1950-01-01, after this record."]
+
+
+def test_circles_are_held_unless_sf_already_breaks_them() -> None:
+    records = [_dep("A", "B"), _dep("B", "A"), _dep("C", "B"), _dep("D", "D")]
+    planned = {r.code: r for r in fp.plan(records, SF(DIV), META)}
+    assert {r.status for r in planned.values()} == {fp.BLOCKED}
+    assert planned["A"].problems == ["Its parents lead back to itself: B, A."]
+    assert planned["D"].problems == [
+        "The record is its own parent in parentDepartment.externalCode."
+    ]
+    planned = {r.code: r for r in fp.plan(records, SF(DIV, ("FODepartment", "B")), META)}
+    assert [planned[c].status for c in "ABC"] == [fp.CREATE, fp.EXISTS, fp.CREATE]
+
+
+def test_an_unapproved_parent_of_the_same_object_stops_the_send(tmp_path: Path) -> None:
+    records, sf = [_dep("A", "B"), _dep("B")], SF(DIV)
+    approved = {k: v for k, v in _approve(records, sf).items() if k.endswith("|A")}
+    with pytest.raises(ValueError, match="B is not in SF"):
+        _send(sf, tmp_path, records, approved=approved)
+    assert sf.posts == []
+
+
+def test_unit_type_and_parent_unit_are_sent_and_compared(tmp_path: Path) -> None:
+    more = {
+        "cust_businessUnitType.externalCode": "STORE",
+        "cust_parentBusinessUnit.externalCode": "BU0",
+    }
+    unit = _rec("FOBusinessUnit", "BU1", "LE1", **more)
+    assert fp.unmapped_columns(unit.spec, unit.values) == []
+
+    def drop(sf: SF, payload: dict[str, Any]) -> dict[str, Any]:
+        sf.save(payload, cust_businessUnitType=None)
+        return {"status": "OK"}
+
+    result = _send(SF(("FOBusinessUnit", "BU0"), on_post=drop), tmp_path, [unit])
+    assert result["results"][0]["differences"] == [
+        "cust_businessUnitType: sent STORE, SF has blank."
+    ]
+    journal = _journal(tmp_path)
+    assert journal["payloads"][0]["cust_parentBusinessUnit"] == "BU0"
+
+
+def test_a_parent_field_the_instance_lacks_holds_the_record() -> None:
+    fields = {n: f for n, f in META["FODepartment"].items() if n != "parent"}
+    meta = {**META, "FODepartment": fields}
+    (record,) = fp.plan([_dep("A", "OLD")], SF(DIV, ("FODepartment", "OLD")), meta)
+    assert record.problems == [
+        "parentDepartment.externalCode cannot be sent: SF has no such field to write."
+    ]
+    (record,) = fp.plan([_dep("A")], SF(DIV), meta)  # blank: nothing to send
+    assert record.status == fp.CREATE
+
+
+@pytest.mark.parametrize("column", ["effectiveStatus", "mdfSystemStatus"])
+def test_a_sub_department_file_names_the_status_in_two_ways(column: str) -> None:
+    meta = {**META, "cust_SubDepartment": _meta(
+        _f("externalCode"), _f("effectiveStartDate", True), _f("mdfSystemStatus", True),
+        _f("externalName_defaultValue"), _f("cust_Department", kind="navigation"),
+    )}  # fmt: skip
+    values = {
+        "externalCode": "S1", "effectiveStartDate": DAY, "externalName.defaultValue": "Desk",
+        "cust_Department.externalCode": "DEP1",
+    }  # fmt: skip
+    for status, result in (("A", fp.CREATE), ("I", fp.BLOCKED)):
+        record = fp.Record(SPECS["cust_SubDepartment"], "f.csv", {**values, column: status})
+        assert fp.unmapped_columns(record.spec, record.values) == []
+        (planned,) = fp.plan([record], SF(("FODepartment", "DEP1")), meta)
+        assert planned.status == result
+        assert planned.payload.get("mdfSystemStatus") == ("A" if result == fp.CREATE else None)

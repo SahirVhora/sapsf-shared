@@ -9,7 +9,9 @@ All notable changes to `sapsf-shared` are documented here. This project follows
 - `sapsf_shared.foundation_push`: one engine to create foundation records (business unit,
   division, department, sub-department, location, cost center, bank), taken from
   data-migration-utility. Create only, approved records only, never production, one request per
-  record, a journal per send, and `settle` for a send that was cut off.
+  record, a journal per send, and `settle` for a send that was cut off. It sends the parent of
+  the same object (unit, division, department, sub-department) as a code, and creates that
+  parent first. It also sends the type of a business unit.
 
 ## [0.3.0] - 2026-12-26
 

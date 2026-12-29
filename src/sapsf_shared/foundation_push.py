@@ -104,6 +104,7 @@ class Parent:
     entity: str
     field: str
     link: bool  # a link to the parent's dated record; otherwise its code as text
+    optional: bool = False  # blank at the top of a tree
 
 
 @dataclass(frozen=True)
@@ -134,32 +135,58 @@ ORDER: tuple[Spec, ...] = (
     Spec(
         "Business Unit",
         "FOBusinessUnit",
-        (Parent("cust_legalEntity.externalCode", "FOCompany", "cust_legalEntity", True),),
-        _FO,
+        (
+            Parent("cust_legalEntity.externalCode", "FOCompany", "cust_legalEntity", True),
+            Parent(
+                "cust_parentBusinessUnit.externalCode",
+                "FOBusinessUnit",
+                "cust_parentBusinessUnit",
+                False,
+                optional=True,
+            ),
+        ),
+        {**_FO, "cust_businessUnitType.externalCode": "cust_businessUnitType"},
         _FO_NAMES,
     ),
     Spec(
         "Division",
         "FODivision",
-        (Parent("cust_BusinessUnit.externalCode", "FOBusinessUnit", "cust_BusinessUnit", True),),
+        (
+            Parent("cust_BusinessUnit.externalCode", "FOBusinessUnit", "cust_BusinessUnit", True),
+            Parent("parentDivision.externalCode", "FODivision", "parent", False, optional=True),
+        ),
         _FO,
         _FO_NAMES,
     ),
     Spec(
         "Department",
         "FODepartment",
-        (Parent("cust_Division.externalCode", "FODivision", "cust_Division", True),),
+        (
+            Parent("cust_Division.externalCode", "FODivision", "cust_Division", True),
+            Parent("parentDepartment.externalCode", "FODepartment", "parent", False, optional=True),
+        ),
         _FO,
         _FO_NAMES,
     ),
     Spec(
         "Sub-Department",
         "cust_SubDepartment",
-        (Parent("cust_Department.externalCode", "FODepartment", "cust_Department", True),),
+        (
+            Parent("cust_Department.externalCode", "FODepartment", "cust_Department", True),
+            # Named after departments, but the codes SF holds there are sub-departments
+            Parent(
+                "cust_parentDepartment.externalCode",
+                "cust_SubDepartment",
+                "cust_parentDepartment",
+                False,
+                optional=True,
+            ),
+        ),
         {
             "effectiveStartDate": "effectiveStartDate",
             "externalCode": "externalCode",
             "effectiveStatus": "mdfSystemStatus",
+            "mdfSystemStatus": "mdfSystemStatus",
         },
         {
             "name": "externalName",
@@ -381,11 +408,23 @@ def _parent_start(
     return ""
 
 
-def _add_parents(r: Record, in_sf: Slices, planned: dict[tuple[str, str], str]) -> None:
+def _add_parents(
+    r: Record,
+    in_sf: Slices,
+    planned: dict[tuple[str, str], str],
+    fields: dict[str, dict[str, Any]],
+) -> None:
     for parent in r.spec.parents:
         codes = r.parents(parent)
         if not codes:
-            r.problems.append(f"No parent in {parent.column}.")
+            if not parent.optional:
+                r.problems.append(f"No parent in {parent.column}.")
+            continue
+        if parent.optional and not fields.get(parent.field.lower(), {}).get("upsertable"):
+            r.problems.append(f"{parent.column} cannot be sent: SF has no such field to write.")
+            continue
+        if parent.entity == r.spec.entity and r.code in codes:
+            r.problems.append(f"The record is its own parent in {parent.column}.")
             continue
         starts = [_parent_start(r, parent.entity, c, in_sf, planned) for c in codes]
         if parent.link:
@@ -469,7 +508,8 @@ def _build(r: Record, in_sf: Slices, planned: dict[tuple[str, str], str], meta: 
     if not r.start:
         r.problems.append("The start date is blank or not a date.")
         return
-    status_col = next(c for c, f in r.spec.columns.items() if f == r.spec.status)
+    status_cols = [c for c, f in r.spec.columns.items() if f == r.spec.status]
+    status_col = next((c for c in status_cols if r.values.get(c)), status_cols[0])
     if r.values.get(status_col, "").upper() not in {"A", "ACTIVE"}:
         r.problems.append("Only active records are created: the status is not A.")
     else:
@@ -477,7 +517,7 @@ def _build(r: Record, in_sf: Slices, planned: dict[tuple[str, str], str], meta: 
     r.payload["__metadata"] = {"uri": _uri(r.spec.entity, r.code, r.start)}
     _add_values(r, fields)
     before = len(r.problems)
-    _add_parents(r, in_sf, planned)
+    _add_parents(r, in_sf, planned, fields)
     if len(r.problems) == before:
         _check_required(r, fields)
     if not r.name:
@@ -486,10 +526,41 @@ def _build(r: Record, in_sf: Slices, planned: dict[tuple[str, str], str], meta: 
         r.notes.append("The name looks like a placeholder made from the code: check it.")
 
 
+def _above(records: list[Record], in_sf: Slices) -> dict[tuple[str, str], str]:
+    """Record -> its parent of the same object, where the files hold both and SF lacks both."""
+    missing = {
+        (r.spec.entity, r.code) for r in records if not in_sf.get(r.spec.entity, {}).get(r.code)
+    }
+    return {
+        (r.spec.entity, r.code): code
+        for r in records
+        for parent in r.spec.parents
+        if parent.entity == r.spec.entity and (r.spec.entity, r.code) in missing
+        for code in r.parents(parent)[:1]
+        if (r.spec.entity, code) in missing
+    }
+
+
+def _chain(r: Record, above: dict[tuple[str, str], str]) -> list[str]:
+    """The parents of the same object over a record, nearest first. Holds its own code in a circle."""
+    chain: list[str] = []
+    code = above.get((r.spec.entity, r.code))
+    while code and code not in chain:
+        chain.append(code)
+        code = above.get((r.spec.entity, code))
+    return chain
+
+
 def plan_push(records: list[Record], in_sf: Slices, meta: Meta) -> list[Record]:
     """Give every record its status, problems and payload. Returns them in load order."""
     rank = {s.entity: i for i, s in enumerate(ORDER)}
-    ordered = sorted(records, key=lambda r: (rank[r.spec.entity], r.code, r.start))
+    above = _above(records, in_sf)
+    chains = {(r.spec.entity, r.code): _chain(r, above) for r in records}
+
+    def load_order(r: Record) -> tuple[int, int, str, str]:
+        return rank[r.spec.entity], len(chains[r.spec.entity, r.code]), r.code, r.start
+
+    ordered = sorted(records, key=load_order)
     seen = Counter((r.spec.entity, r.code) for r in records)
     planned: dict[tuple[str, str], str] = {}
     for r in ordered:
@@ -507,6 +578,8 @@ def plan_push(records: list[Record], in_sf: Slices, meta: Meta) -> list[Record]:
             r.problems.append("The row has an operator (Delimit, Clear or Delete).")
         elif seen[key] > 1:
             r.problems.append("The code is in the files more than once: keep one record.")
+        elif len(chains[key]) > 1 and r.code in chains[key]:
+            r.problems.append(f"Its parents lead back to itself: {', '.join(chains[key])}.")
         else:
             _build(r, in_sf, planned, meta)
         r.status = BLOCKED if r.problems else CREATE
