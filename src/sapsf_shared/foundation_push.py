@@ -248,6 +248,7 @@ class Record:
     notes: list[str] = field(default_factory=list)
     status: str = ""
     payload: dict[str, Any] = field(default_factory=dict)
+    held: list[str] = field(default_factory=list)  # why the tool itself will not create it
 
     @property
     def code(self) -> str:
@@ -413,6 +414,20 @@ def _api_field(spec: Spec, column: str) -> str:
     return f"{spec.names[prefix]}_{language}" if language and prefix in spec.names else ""
 
 
+def unmapped_columns(spec: Spec, values: dict[str, str]) -> list[str]:
+    """Filled columns this module does not send for the object, whatever the instance accepts.
+
+    ``plan`` only notes them. A tool can put them in ``Record.held`` instead: a record created
+    without them stays incomplete, because nothing here updates it later.
+    """
+    known = {p.column for p in spec.parents}
+    return [
+        c
+        for c, v in values.items()
+        if v and c not in known and c.lower() not in _NOT_SENT and not _api_field(spec, c)
+    ]
+
+
 def _add_values(r: Record, fields: dict[str, dict[str, Any]]) -> None:
     parent_columns = {p.column for p in r.spec.parents}
     no_field: list[str] = []
@@ -478,12 +493,13 @@ def plan_push(records: list[Record], in_sf: Slices, meta: Meta) -> list[Record]:
     seen = Counter((r.spec.entity, r.code) for r in records)
     planned: dict[tuple[str, str], str] = {}
     for r in ordered:
-        r.status, r.problems, r.notes, r.payload = "", [], [], {}  # a record can be planned again
+        # Start afresh: a record can be planned again
+        r.status, r.problems, r.notes, r.payload = "", list(r.held), [], {}
         key = (r.spec.entity, r.code)
         if not r.code:
             r.problems.append("The code is blank.")
         elif in_sf.get(r.spec.entity, {}).get(r.code):
-            r.status = EXISTS
+            r.status, r.problems = EXISTS, []
             if not any(active for _s, _e, active in in_sf[r.spec.entity][r.code]):
                 r.notes.append("Every record of this code in SF is inactive.")
             continue

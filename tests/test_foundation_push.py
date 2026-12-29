@@ -384,6 +384,23 @@ def test_codes_with_quotes_and_banks_without_dates(tmp_path: Path) -> None:
     assert res["ok"] and sf.posts == ["B'1"]
 
 
+def test_what_a_tool_holds_is_not_created_and_holds_what_hangs_under_it() -> None:
+    records = _tree()
+    unit = records[2]
+    unit.values["cust_businessUnitType.externalCode"] = "RETAIL"
+    unit.values["name.xx_XX"] = "A language the instance lacks"
+    unit.values["headOfUnit"] = ""
+    unmapped = fp.unmapped_columns(unit.spec, unit.values)
+    assert unmapped == ["cust_businessUnitType.externalCode"]
+    unit.held = ["The unit type is not sent."]
+    for _again in range(2):
+        planned = fp.plan(records, SF(), META)
+        assert {r.status for r in planned} == {fp.BLOCKED}
+        assert planned[0].problems == ["The unit type is not sent."] and not planned[0].payload
+    (there,) = fp.plan([unit], SF(("FOBusinessUnit", "BU1")), META)
+    assert (there.status, there.problems) == (fp.EXISTS, [])  # nothing to hold: SF has it
+
+
 def test_blank_cells_are_never_sent() -> None:
     record = _rec("FOBusinessUnit", "BU1", "LE1")
     record.values["description.defaultValue"] = ""
