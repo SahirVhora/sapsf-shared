@@ -6,12 +6,20 @@ All notable changes to `sapsf-shared` are documented here. This project follows
 ## [Unreleased]
 
 ### Added
-- `sapsf_shared.foundation_push`: one engine to create foundation records (business unit,
-  division, department, sub-department, location, cost center, bank), taken from
-  data-migration-utility. Create only, approved records only, never production, one request per
-  record, a journal per send, and `settle` for a send that was cut off. It sends the parent of
-  the same object (unit, division, department, sub-department) as a code, and creates that
-  parent first. It also sends the type of a business unit.
+- `sapsf_shared.foundation_push`: one engine to create foundation records across 24
+  entities (legal entity, geozone, location group, frequency, pay grade, compensation type,
+  pay component group, pay component, business unit, division, department, sub-department,
+  location, cost center, pay group, pay range, pay scale type/area/group/level/pay components,
+  job classification, job classification country, and bank), plus reference-only validation for
+  `FOJobFunction`, `cust_jobSubFunction`, `Currency`, and `Country`. Supports metadata-resolved
+  field/link aliases, undated/status-less entities, composite child keys with exact-date
+  checks, decimal/boolean read-back normalization, and percent-encoded DELETE URIs for codes
+  containing `/`. Create only, approved records only, never production, one request per
+  record, a journal per send, and `settle` for a send that was cut off.
+- `sapsf_shared.foundation_push.plan_remove` / `remove_approved` and `SFClient.delete_uri`:
+  safe non-production rollback of created foundation records in reverse dependency order
+  (children before parents), checking active child and `Position` references before deletion,
+  reading SF back to confirm removal, and writing `Foundation_Remove_Result_*.json` journals.
 
 ## [0.3.0] - 2026-12-26
 

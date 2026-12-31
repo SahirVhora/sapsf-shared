@@ -521,6 +521,18 @@ class SFClient:
         resp = self._request_with_retry("DELETE", url)
         return resp.status_code
 
+    def delete_uri(self, entity_uri: str) -> tuple[int, str]:
+        """DELETE an OData entity by relative URI (supports composite dated keys).
+
+        Never retries ambiguous writes; returns ``(http_status_code, error_message)``.
+        """
+        url = self._url(entity_uri)
+        logger.debug("DELETE %s", url)
+        resp = self._request_with_retry("DELETE", url)
+        if resp.status_code >= 400:
+            return resp.status_code, self._extract_error_body(resp) or f"HTTP {resp.status_code}"
+        return resp.status_code, ""
+
     def entity_exists(
         self,
         entity_set: str,
