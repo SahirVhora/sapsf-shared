@@ -227,7 +227,7 @@ class AuthConfig:
                 # Auto-derive from base_url
                 parsed = urllib.parse.urlparse(self.base_url)
                 self.token_url = f"{parsed.scheme}://{parsed.netloc}/oauth/token"
-                logger.debug("Auto-derived token_url: %s", self.token_url)
+                logger.debug("Auto-derived token URL")
 
         elif self.auth_type == "certificate":
             if not self.cert_path or not Path(self.cert_path).is_file():
@@ -319,7 +319,7 @@ class OAuth2Auth:
         if not force_refresh:
             cached = OAuth2Auth._token_cache.get(cache_key)
             if cached and cached[1] > time.monotonic():
-                logger.debug("OAuth token served from cache for %s", config.token_url)
+                logger.debug("OAuth token served from cache")
                 return cached[0]
 
         # requests handles ``Content-Type: application/x-www-form-urlencoded``
@@ -344,7 +344,6 @@ class OAuth2Auth:
             if not resp.ok:
                 raise AuthError(
                     f"OAuth token request failed: HTTP {resp.status_code}",
-                    details=resp.text[:500],
                 )
             data = resp.json()
         except AuthError:
@@ -356,7 +355,6 @@ class OAuth2Auth:
         if not token:
             raise AuthError(
                 "OAuth response missing access_token",
-                details=str(data)[:500],
             )
         try:
             expires_in = int(data.get("expires_in", 0))
@@ -365,7 +363,7 @@ class OAuth2Auth:
         if expires_in > OAuth2Auth._EXPIRY_SKEW_SEC:
             expiry = time.monotonic() + expires_in - OAuth2Auth._EXPIRY_SKEW_SEC
             OAuth2Auth._token_cache[cache_key] = (token, expiry)
-        logger.debug("OAuth token obtained from %s", config.token_url)
+        logger.debug("OAuth token obtained")
         return token
 
     @staticmethod

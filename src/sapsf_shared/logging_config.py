@@ -10,53 +10,55 @@ from log messages before they hit handlers.
 from __future__ import annotations
 
 import logging
-import re
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
 
+from .redaction import redact, redact_fields
+
+_RichHandler: Any
 try:
     from rich.logging import RichHandler as _RichHandler
 except ImportError:  # pragma: no cover - optional dependency fallback
-    _RichHandler: Any = None
+    _RichHandler = None
 
-# Patterns that look like credentials -- stripped before logging
-_CREDENTIAL_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (
-        re.compile(r"(password|passwd|pwd|secret|token|api_key|apikey)\s*[:=]\s*\S+", re.I),
-        r"\1=[REDACTED]",
-    ),
-    (re.compile(r"Basic\s+[A-Za-z0-9+/=]{20,}"), "Basic [REDACTED]"),
-    (re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/]{20,}"), "Bearer [REDACTED]"),
-]
+_STANDARD = frozenset(vars(logging.makeLogRecord({}))) | {"message", "asctime"}
 
 
 class CredentialRedactionFilter(logging.Filter):
-    """Log filter that strips credentials from log records.
-
-    Apply to any handler or logger:
-        logger.addFilter(CredentialRedactionFilter())
-    """
+    """Protect rendered arguments, structured fields and cached exception text."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        # Redact the formatted message
-        if isinstance(record.msg, str):
-            for pattern, replacement in _CREDENTIAL_PATTERNS:
-                record.msg = pattern.sub(replacement, record.msg)
-        # Redact any args that might contain credentials
         if record.args:
-            redacted_args = []
-            for arg in record.args:
-                if isinstance(arg, str):
-                    s = arg
-                    for pattern, replacement in _CREDENTIAL_PATTERNS:
-                        s = pattern.sub(replacement, s)
-                    redacted_args.append(s)
-                else:
-                    redacted_args.append(arg)
-            record.args = tuple(redacted_args)
+            # Interpolate before masking so placeholders and mapping arguments survive.
+            try:
+                record.msg = redact(record.getMessage())
+            except (ValueError, TypeError, KeyError, OverflowError):
+                record.msg = "[Invalid log format - arguments omitted]"
+            record.args = ()
+        else:
+            record.msg = redact_fields(record.msg)
+        for key, value in redact_fields(
+            {k: v for k, v in vars(record).items() if k not in _STANDARD}
+        ).items():
+            setattr(record, key, value)
+        if record.exc_info:
+            record.exc_text = logging.Formatter().formatException(record.exc_info)
+            # Prevent Rich and other handlers from rendering the original exception again.
+            record.exc_info = None
+        if record.exc_text:
+            record.exc_text = redact(record.exc_text)
+        if record.stack_info:
+            record.stack_info = redact(record.stack_info)
         return True
+
+
+def protect_handlers(logger: logging.Logger | None = None) -> None:
+    """Attach once per destination without reconfiguring existing handlers."""
+    for handler in (logger or logging.getLogger()).handlers:
+        if not any(isinstance(item, CredentialRedactionFilter) for item in handler.filters):
+            handler.addFilter(CredentialRedactionFilter())
 
 
 class ColoredFormatter(logging.Formatter):
@@ -73,8 +75,12 @@ class ColoredFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         color = self._COLORS.get(record.levelname, "")
-        record.levelname = f"{color}{record.levelname}{self._RESET}"
-        return super().format(record)
+        original = record.levelname
+        try:
+            record.levelname = f"{color}{original}{self._RESET}"
+            return super().format(record)
+        finally:
+            record.levelname = original
 
 
 def setup_logging(
@@ -107,6 +113,7 @@ def setup_logging(
     handlers: list[logging.Handler] = []
 
     # Console handler
+    console_handler: logging.Handler
     if rich_console and _RichHandler is not None:
         try:
             console_handler = _RichHandler(

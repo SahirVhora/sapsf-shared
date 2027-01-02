@@ -24,6 +24,9 @@ from typing import Any
 
 from flask import Flask, abort, current_app, jsonify, request, session
 
+from .logging_config import protect_handlers
+from .redaction import redact
+
 logger = logging.getLogger(__name__)
 
 
@@ -74,14 +77,23 @@ class SFApp(Flask):
             if isinstance(log_level, str):
                 log_level = getattr(logging, log_level.upper(), logging.INFO)
             fmt = "%(asctime)s %(levelname)s %(name)s: %(message)s"
-            file_handler = RotatingFileHandler(
-                log_path / "app.log",
-                maxBytes=5_000_000,
-                backupCount=3,
+            target = (log_path / "app.log").absolute()
+            file_handler = next(
+                (
+                    h
+                    for h in self.logger.handlers
+                    if isinstance(h, RotatingFileHandler) and Path(h.baseFilename) == target
+                ),
+                None,
             )
+            if file_handler is None:
+                file_handler = RotatingFileHandler(target, maxBytes=5_000_000, backupCount=3)
             file_handler.setFormatter(logging.Formatter(fmt))
             file_handler.setLevel(log_level)
             self.logger.addHandler(file_handler)
+
+        protect_handlers(self.logger)
+        protect_handlers()
 
         # CORS allowlist. Reflecting an arbitrary Origin with credentials lets
         # any site make credentialed cross-origin calls, so we only echo
@@ -154,7 +166,7 @@ class SFApp(Flask):
     def _register_error_handlers(self) -> None:
         @self.errorhandler(400)
         def bad_request(exc: Exception) -> Any:
-            return jsonify({"error": str(exc)}), 400
+            return jsonify({"error": redact(str(exc))}), 400
 
         @self.errorhandler(404)
         def not_found(exc: Exception) -> Any:
@@ -162,15 +174,15 @@ class SFApp(Flask):
 
         @self.errorhandler(415)
         def unsupported_media_type(exc: Exception) -> Any:
-            return jsonify({"error": str(exc)}), 415
+            return jsonify({"error": redact(str(exc))}), 415
 
         @self.errorhandler(403)
         def forbidden(exc: Exception) -> Any:
-            return jsonify({"error": str(exc)}), 403
+            return jsonify({"error": redact(str(exc))}), 403
 
         @self.errorhandler(500)
         def internal_error(exc: Exception) -> Any:
-            logger.exception("Unhandled exception")
+            self.logger.exception("Unhandled exception")
             return jsonify({"error": "Internal server error"}), 500
 
     # ------------------------------------------------------------------

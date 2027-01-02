@@ -3,13 +3,15 @@
 All errors inherit from SFError for easy catching across tools.
 """
 
+from .redaction import redact
+
 
 class SFError(Exception):
     """Base exception for all SAP SF SDK errors."""
 
     def __init__(self, message: str, *, details: str | None = None) -> None:
-        super().__init__(message)
-        self.details = details
+        super().__init__(redact(message))
+        self.details = redact(details) if details else details
 
 
 class SFConfigError(SFError):
@@ -29,8 +31,8 @@ class SFClientError(SFError):
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
-        self.body = body
-        self.url = url
+        self.body = redact(body) if body else body
+        self.url = redact(url) if url else url
 
 
 class AmbiguousWriteError(SFClientError):
