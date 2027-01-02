@@ -34,6 +34,8 @@ import requests
 
 from sapsf_shared.client import MAX_RETRIES, RETRY_STATUS_CODES, retry_wait_seconds
 
+from .redaction import redact
+
 logger = logging.getLogger(__name__)
 
 _local = threading.local()
@@ -81,10 +83,10 @@ def get_with_retry(
             wait = retry_wait_seconds(None, attempt)
             logger.warning(
                 "Request error on %s (attempt %d/%d): %s - retrying in %ds",
-                url,
+                redact(url),
                 attempt + 1,
                 MAX_RETRIES,
-                exc,
+                type(exc).__name__,
                 wait,
             )
             if attempt < MAX_RETRIES - 1:
@@ -99,7 +101,7 @@ def get_with_retry(
         logger.warning(
             "HTTP %s from %s (attempt %d/%d) - retrying in %ds",
             resp.status_code,
-            url,
+            redact(url),
             attempt + 1,
             MAX_RETRIES,
             wait,

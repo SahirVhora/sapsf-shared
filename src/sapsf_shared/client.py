@@ -25,6 +25,8 @@ from sapsf_shared.exceptions import AmbiguousWriteError, SFClientError
 from sapsf_shared.pagination import trusted_pagination_url
 from sapsf_shared.utils import odata_escape
 
+from .redaction import redact
+
 logger = logging.getLogger(__name__)
 
 # HTTP status codes that trigger a retry
@@ -150,7 +152,7 @@ class SFClient:
                 logger.warning(
                     "HTTP %s from %s (attempt %d/%d) - retrying in %ds",
                     resp.status_code,
-                    url,
+                    redact(url),
                     attempt + 1,
                     MAX_RETRIES,
                     wait,
@@ -171,10 +173,10 @@ class SFClient:
                 wait = BACKOFF_SECONDS[min(attempt, len(BACKOFF_SECONDS) - 1)]
                 logger.warning(
                     "Request error on %s (attempt %d/%d): %s - retrying in %ds",
-                    url,
+                    redact(url),
                     attempt + 1,
                     MAX_RETRIES,
-                    exc,
+                    type(exc).__name__,
                     wait,
                 )
                 last_exc = exc
@@ -475,7 +477,7 @@ class SFClient:
                 continuation = ""
             logger.debug(
                 "GET %s → %d records%s",
-                next_url or url,
+                redact(next_url or url),
                 len(batch),
                 continuation,
             )
@@ -491,7 +493,7 @@ class SFClient:
         Raises SFClientError on network / parsing failures only.
         """
         url = self._url(entity_set)
-        logger.debug("POST %s", url)
+        logger.debug("POST %s", redact(url))
         resp = self._request_with_retry("POST", url, json=payload)
         body = self._check_response(resp, url)
         return resp.status_code, body
@@ -506,7 +508,7 @@ class SFClient:
         Returns (http_status_code, response_body_dict).
         """
         url = self._url(entity_set)
-        logger.debug("PATCH %s", url)
+        logger.debug("PATCH %s", redact(url))
         resp = self._request_with_retry("PATCH", url, json=payload)
         body = self._check_response(resp, url)
         return resp.status_code, body
@@ -520,6 +522,18 @@ class SFClient:
         url = f"{self._url(entity_set)}('{odata_escape(key)}')"
         resp = self._request_with_retry("DELETE", url)
         return resp.status_code
+
+    def delete_uri(self, entity_uri: str) -> tuple[int, str]:
+        """DELETE an OData entity by relative URI (supports composite dated keys).
+
+        Never retries ambiguous writes; returns ``(http_status_code, error_message)``.
+        """
+        url = self._url(entity_uri)
+        logger.debug("DELETE %s", redact(url))
+        resp = self._request_with_retry("DELETE", url)
+        if resp.status_code >= 400:
+            return resp.status_code, self._extract_error_body(resp) or f"HTTP {resp.status_code}"
+        return resp.status_code, ""
 
     def entity_exists(
         self,
@@ -558,12 +572,12 @@ class SFClient:
                     return True, "Connected successfully"
             body = self._extract_error_body(resp)
             if body:
-                return False, f"HTTP {resp.status_code} - {body}"
+                return False, redact(f"HTTP {resp.status_code} - {body}")
             return False, f"HTTP {resp.status_code}"
         except SFClientError as exc:
             return False, str(exc)
         except Exception as exc:
-            return False, f"Connection error: {exc}"
+            return False, redact(f"Connection error: {exc}")
 
     @staticmethod
     def _extract_error_body(resp) -> str:

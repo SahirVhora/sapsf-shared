@@ -40,6 +40,7 @@ def test_registry_has_12_unique_tools_and_ports() -> None:
     ports = [t.port for t in STUDIO_TOOLS]
     assert len(set(ids)) == 12
     assert len(set(ports)) == 12
+    assert 5080 not in ports  # the Data Migration Utility, which the launcher does not start
     assert "data-migration-utility" not in ids
     assert {t.phase for t in STUDIO_TOOLS} == set(PHASE_ORDER)
     assert get_tool("sf-scope-prep") is not None
