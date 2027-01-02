@@ -21,6 +21,10 @@ All notable changes to `sapsf-shared` are documented here. This project follows
   (children before parents), checking active child and `Position` references before deletion,
   reading SF back to confirm removal, and writing `Foundation_Remove_Result_*.json` journals.
 
+### Changed
+- Studio launcher: Config Compare EC runs on port 5081. Port 5080 is the Data Migration
+  Utility's, so the launcher took DMU for a running Config Compare.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
